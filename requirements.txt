@@ -1,0 +1,5 @@
+telethon>=1.36
+tkinterdnd2>=0.4
+qrcode[pil]>=7.4
+pillow>=10.0
+pyinstaller>=6.0
