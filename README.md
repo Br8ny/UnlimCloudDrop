@@ -47,7 +47,8 @@ It uses the same public Telegram app credentials and puts your files in your own
 4. Drop files onto the window — they appear in the queue and then in your file list.
 
 Diagnostics: `UnlimCloudDrop.exe --selftest` writes a drop/login-free check to
-`%APPDATA%\UnlimCloudDrop\selftest.txt`.
+`%APPDATA%\UnlimCloudDrop\selftest.txt`. `UnlimCloudDrop.exe --demo` opens an
+offline preview with entirely fictional files (no Telegram login, no real data).
 
 ## Build from source
 

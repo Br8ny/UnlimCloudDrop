@@ -105,6 +105,11 @@ class ExplorerPane(ttk.Frame):
         self.icon_zip = self._icon("#fbbf24", "▧")
         self.icon_code = self._icon("#7ee787", "<>")
         self.icon_file = self._icon("#9ca3af", "·")
+        ph = Image.new("RGB", (170, 170), "#333333")
+        pd = ImageDraw.Draw(ph)
+        pd.rounded_rectangle((1, 1, 168, 168), radius=6, outline="#4a4a4a")
+        pd.text((48, 80), "[image preview]", fill="#a6a6a6")
+        self.preview_placeholder = ImageTk.PhotoImage(ph)
 
     def _icon_for(self, item: dict[str, Any]) -> ImageTk.PhotoImage:
         if item["kind"] == "folder":
@@ -130,7 +135,10 @@ class ExplorerPane(ttk.Frame):
               foreground=[("selected", "#ffffff")])
         s.configure("Modern.Treeview.Heading", background=self.SURFACE_2,
                     foreground=self.TEXT, relief="flat", padding=(8, 6))
-        s.configure("Command.TButton", padding=(8, 5), font=("Segoe UI", 9))
+        s.configure("Command.TButton", padding=(8, 5), font=("Segoe UI", 9),
+                    background="#2d2d2d", foreground="#f3f3f3", relief="flat")
+        s.map("Command.TButton", background=[("active", "#3b3b3b")],
+              foreground=[("active", "#ffffff")])
         s.configure("Nav.Treeview", background=self.SURFACE, fieldbackground=self.SURFACE,
                     foreground=self.TEXT, rowheight=28, borderwidth=0)
         s.map("Nav.Treeview", background=[("selected", "#094771")])
@@ -189,12 +197,16 @@ class ExplorerPane(ttk.Frame):
         sb = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
         sb.grid(row=2, column=2, sticky="ns")
         self.tree.configure(yscrollcommand=sb.set)
+        self.tree.tag_configure("altrow", background="#252525")
 
         prev = ttk.Frame(self, padding=(8, 6), style="Card.TFrame", width=210)
         prev.grid(row=2, column=3, sticky="nsew")
         self.preview = prev
-        self.preview_label = ttk.Label(prev, style="Card.TLabel")
-        self.preview_label.pack(pady=(6, 10))
+        ttk.Label(prev, text="Preview", style="Card.TLabel",
+                  font=("Segoe UI Semibold", 12)).pack(anchor="w", pady=(2, 4))
+        self.preview_label = ttk.Label(prev, style="Card.TLabel",
+                                       image=self.preview_placeholder)
+        self.preview_label.pack(pady=(0, 10))
         self.preview_info = ttk.Label(prev, text="Select a file to preview",
                                       style="Card.TLabel", wraplength=190, justify="left")
         self.preview_info.pack(anchor="nw")
@@ -402,10 +414,11 @@ class ExplorerPane(ttk.Frame):
         folders.sort(key=key, reverse=self.sort_reverse)
         files.sort(key=key, reverse=self.sort_reverse)
         thumb_count = 0
-        for d in folders + files:
+        for idx, d in enumerate(folders + files):
             iid = d["full"] if d["id"] is None else f"id:{d['id']}"
             self.row_items[iid] = d
-            self.tree.insert("", "end", iid=iid, image=self._icon_for(d), values=(
+            self.tree.insert("", "end", iid=iid, image=self._icon_for(d),
+                             tags=("altrow",) if idx % 2 else (), values=(
                 ("📁 " if d["kind"] == "folder" else "📄 ") + d["name"],
                 "File folder" if d["kind"] == "folder" else file_type(d["name"]),
                 "" if d["kind"] == "folder" else human_size(d["size"]),
@@ -475,7 +488,7 @@ class ExplorerPane(ttk.Frame):
     def _show_preview(self) -> None:
         items = self.selected_items()
         if len(items) != 1:
-            self.preview_label.configure(image="")
+            self.preview_label.configure(image=self.preview_placeholder)
             self.preview_info.configure(text="Select a file to preview")
             return
         item = items[0]
@@ -496,7 +509,7 @@ class ExplorerPane(ttk.Frame):
             if iid:
                 self._request_thumb(item, iid, 180, preview=True)
         else:
-            self.preview_label.configure(image="")
+            self.preview_label.configure(image=self.preview_placeholder)
 
     # ---------- actions ----------
 

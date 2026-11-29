@@ -99,7 +99,10 @@ class App(TkinterDnD.Tk):
         s.configure("Title.TLabel", font=("Segoe UI Semibold", 18),
                     foreground="#f3f3f3")
         s.configure("Sub.TLabel", font=("Segoe UI", 9), foreground="#a6a6a6")
-        s.configure("TButton", font=("Segoe UI", 9), padding=6)
+        s.configure("TButton", font=("Segoe UI", 9), padding=6,
+                    background="#2d2d2d", foreground="#f3f3f3")
+        s.map("TButton", background=[("active", "#3b3b3b")],
+              foreground=[("active", "#ffffff")])
         s.configure("Accent.TButton", background="#0078d4", foreground="white")
         s.map("Accent.TButton", background=[("active", "#1a86dc")])
         s.configure("TEntry", fieldbackground="#292929", foreground="#f3f3f3",
@@ -381,7 +384,7 @@ class App(TkinterDnD.Tk):
 
         content = ttk.Frame(self.main)
         content.pack(fill="both", expand=True)
-        content.columnconfigure(0, weight=1)
+        content.columnconfigure(0, weight=1, minsize=300)
         content.columnconfigure(1, weight=2)
         content.rowconfigure(0, weight=1)
         self.content = content
@@ -843,9 +846,51 @@ def _selftest() -> None:
     print("\n".join(lines))
 
 
+def _demo() -> None:
+    """Offline preview with entirely fictional files - no Telegram, no user data."""
+    a = App()
+    a._refresh_files = lambda: None
+    a._upload_worker = lambda: None
+    a._show_main()
+
+    def fake_thumb(item: dict, size: int, callback: Callable) -> None:
+        from PIL import Image, ImageDraw
+
+        path = a.thumbnail_path(item, size)
+        assert path is not None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        img = Image.new("RGB", (size, size), "#60a5fa")
+        d = ImageDraw.Draw(img)
+        d.ellipse((size // 4, size // 5, 3 * size // 4, 4 * size // 5),
+                  fill="#bfdbfe")
+        d.rectangle((0, 4 * size // 5, size, size), fill="#3b82f6")
+        img.save(path, "PNG")
+        callback(str(path))
+
+    a.request_thumbnail = fake_thumb
+    a.explorer.set_items([
+        {"kind": "file", "id": 9001, "full": "Project notes.txt", "name": "Project notes.txt",
+         "size": 12288, "date": "2026-01-04 09:12", "msg": None},
+        {"kind": "file", "id": 9002, "full": "Budget sheet.xlsx", "name": "Budget sheet.xlsx",
+         "size": 86016, "date": "2026-01-11 14:30", "msg": None},
+        {"kind": "file", "id": 9003, "full": "Sample picture.jpg", "name": "Sample picture.jpg",
+         "size": 1258291, "date": "2026-02-02 18:45", "msg": None},
+        {"kind": "file", "id": 9004, "full": "Demo clip.mp4", "name": "Demo clip.mp4",
+         "size": 18874368, "date": "2026-02-15 11:05", "msg": None},
+        {"kind": "file", "id": 9005, "full": "Archive.zip", "name": "Archive.zip",
+         "size": 4299161, "date": "2026-03-01 08:20", "msg": None},
+    ])
+    a.usage_var.set("Storage used: 23.4 MB  •  5 files")
+    a.geometry("1500x860")
+    a.mainloop()
+
+
 def main() -> None:
     if "--selftest" in sys.argv:
         _selftest()
+        return
+    if "--demo" in sys.argv:
+        _demo()
         return
     app = App()
     app._try_restore()
