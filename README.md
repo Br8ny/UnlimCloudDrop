@@ -50,6 +50,13 @@ Diagnostics: `UnlimCloudDrop.exe --selftest` writes a drop/login-free check to
 `%APPDATA%\UnlimCloudDrop\selftest.txt`. `UnlimCloudDrop.exe --demo` opens an
 offline preview with entirely fictional files (no Telegram login, no real data).
 
+## Uninstall
+
+Run `uninstaller.exe`. It removes the app EXE, the uninstaller itself and the local
+app data folder (`%APPDATA%\UnlimCloudDrop` — login session, thumbnails, diagnostics).
+It makes **no network calls** and never deletes anything from your Telegram
+Saved Messages. `uninstaller.exe --dry-run` prints exactly what it would remove.
+
 ## Build from source
 
 ```bat
